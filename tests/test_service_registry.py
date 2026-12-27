@@ -10,14 +10,14 @@ def test_default_registry_categories_and_lookup():
     assert reg.get_categories() == ["Compute", "Storage"]
     compute = reg.get_services_by_category("Compute")
     storage = reg.get_services_by_category("Storage")
-    assert len(compute) == 4
-    assert len(storage) == 4
+    assert len(compute) == 5
+    assert len(storage) == 5
     assert all(s.category == "Compute" for s in compute)
     assert all(s.category == "Storage" for s in storage)
 
-    alpha = reg.get_service("CMP-01")
-    assert alpha.name == "Compute-Alpha"
-    assert reg.has_service("CMP-01")
+    alpha = reg.get_service("SVC-C01")
+    assert alpha.name == "NovaCompute Standard"
+    assert reg.has_service("SVC-C01")
     assert not reg.has_service("MISSING-99")
 
     with pytest.raises(KeyError):
@@ -27,11 +27,11 @@ def test_default_registry_categories_and_lookup():
 def test_baseline_immutability_and_bounds_unchanged_after_fault():
     reg = ServiceRegistry()
     orig_bounds = reg.get_baseline_bounds("Compute")
-    orig_alpha = reg.get_baseline_service("CMP-01")
+    orig_alpha = reg.get_baseline_service("SVC-C01")
 
-    reg.update_service_metrics("CMP-01", latency=250.0, availability=90.0, operational_status=False)
+    reg.update_service_metrics("SVC-C01", latency=250.0, availability=90.0, operational_status=False)
     after_bounds = reg.get_baseline_bounds("Compute")
-    after_alpha = reg.get_baseline_service("CMP-01")
+    after_alpha = reg.get_baseline_service("SVC-C01")
 
     assert after_bounds["latency"].max_value == orig_bounds["latency"].max_value
     assert after_bounds["latency"].min_value == orig_bounds["latency"].min_value
@@ -39,24 +39,24 @@ def test_baseline_immutability_and_bounds_unchanged_after_fault():
     assert after_alpha.operational_status is True
 
     # Mutating a returned copy must not affect internal state
-    mut_copy = reg.get_service("CMP-02")
+    mut_copy = reg.get_service("SVC-C02")
     mut_copy.latency = 999.0
-    assert reg.get_service("CMP-02").latency != 999.0
+    assert reg.get_service("SVC-C02").latency != 999.0
 
 
 def test_restore_and_reset_all():
     reg = ServiceRegistry()
-    orig_lat = reg.get_service("CMP-01").latency
-    reg.update_service_metrics("CMP-01", latency=180.0, operational_status=False)
-    reg.update_service_metrics("STR-01", availability=95.0)
+    orig_lat = reg.get_service("SVC-C01").latency
+    reg.update_service_metrics("SVC-C01", latency=180.0, operational_status=False)
+    reg.update_service_metrics("SVC-S01", availability=95.0)
 
-    restored = reg.restore_service("CMP-01")
+    restored = reg.restore_service("SVC-C01")
     assert restored.latency == orig_lat
     assert restored.operational_status is True
-    assert reg.get_service("STR-01").availability == 95.0
+    assert reg.get_service("SVC-S01").availability == 95.0
 
     reg.reset_all()
-    assert reg.get_service("STR-01").availability == 99.90
+    assert reg.get_service("SVC-S01").availability == 99.92
 
 
 def test_invalid_inputs_rejected():

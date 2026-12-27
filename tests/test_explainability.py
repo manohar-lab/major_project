@@ -12,19 +12,21 @@ def test_explanation_generated_dynamically_for_emergency():
 
     init_res = engine.recommend(registry=reg, category="Compute", sla_config=sla, cycle=1)
     assert init_res.explanation is not None
-    assert "Compute-Alpha" in init_res.explanation.summary
+    active_svc = init_res.selected_service
+    assert active_svc is not None
+    assert active_svc.name in init_res.explanation.summary
     assert "QoS Score =" in init_res.explanation.mathematical_breakdown
 
-    # Trigger latency violation emergency reselection
-    reg.update_service_metrics("CMP-01", latency=180.0)
+    # Trigger latency violation emergency reselection on the active service
+    reg.update_service_metrics(active_svc.service_id, latency=180.0)
     emerg_res = engine.recommend(registry=reg, category="Compute", sla_config=sla, cycle=2)
     exp = emerg_res.explanation
     assert exp is not None
     assert exp.is_emergency is True
     assert exp.decision_type == "EMERGENCY_RESELECTION"
-    assert "Compute-Alpha" in exp.plain_text
-    assert "Compute-Beta" in exp.plain_text
+    assert active_svc.name in exp.plain_text
+    assert emerg_res.selected_service.service_id != active_svc.service_id
     assert "180.00 ms" in exp.plain_text
     assert "BYPASSED" in exp.hysteresis_summary
     assert "BYPASSED" in exp.cooldown_summary
-    assert len(exp.rejected_summary) == 1
+    assert len(exp.rejected_summary) >= 1

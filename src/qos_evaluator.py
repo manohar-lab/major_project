@@ -44,12 +44,12 @@ def _check_finite_non_negative(value: float, name: str) -> float:
 
 @dataclass(frozen=True)
 class QoSWeights:
-    """Configurable weights for the four QoS parameters."""
+    """Configurable weights for the four QoS parameters (defaults match Figure 5.3)."""
 
-    latency: float = 0.30
-    cost: float = 0.15
+    latency: float = 0.35
+    cost: float = 0.20
     availability: float = 0.30
-    reliability: float = 0.25
+    reliability: float = 0.15
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "latency", _check_finite_non_negative(self.latency, "latency weight"))

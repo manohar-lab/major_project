@@ -83,15 +83,16 @@ def test_no_eligible_service_and_single_eligible():
     engine = RecommendationEngine()
     sla = SLAConfig(max_latency=100.0)
 
-    # Leave only CMP-04 eligible
-    reg.set_operational_status("CMP-01", False)
-    reg.set_operational_status("CMP-02", False)
-    reg.update_service_metrics("CMP-03", latency=150.0)
+    # Leave only SVC-C05 eligible
+    reg.set_operational_status("SVC-C01", False)
+    reg.set_operational_status("SVC-C02", False)
+    reg.update_service_metrics("SVC-C03", latency=150.0)
+    reg.set_operational_status("SVC-C04", False)
     r1 = engine.recommend(registry=reg, category="Compute", sla_config=sla, cycle=1)
-    assert r1.selected_service.service_id == "CMP-04"
+    assert r1.selected_service.service_id == "SVC-C05"
 
-    # Make CMP-04 ineligible too -> NO_ELIGIBLE_SERVICE
-    reg.update_service_metrics("CMP-04", availability=95.0)
+    # Make SVC-C05 ineligible too -> NO_ELIGIBLE_SERVICE
+    reg.update_service_metrics("SVC-C05", availability=95.0)
     r2 = engine.recommend(registry=reg, category="Compute", sla_config=sla, cycle=2)
     assert r2.decision_type == DecisionType.NO_ELIGIBLE_SERVICE
     assert r2.selected_service is None

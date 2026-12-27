@@ -289,10 +289,10 @@ def _default_config_values() -> dict:
         "max_latency": 100.0,
         "min_availability": 99.0,
         "min_reliability": 99.0,
-        "w_latency": 0.30,
-        "w_cost": 0.15,
+        "w_latency": 0.35,
+        "w_cost": 0.20,
         "w_availability": 0.30,
-        "w_reliability": 0.25,
+        "w_reliability": 0.15,
         "hyst_enabled": True,
         "hyst_threshold": 0.05,
         "cooldown_cycles": 2,
@@ -448,10 +448,10 @@ def _execute_demo_scenario(demo_id: int) -> None:
 
     if demo_id == 1:
         st.session_state.last_demo_banner = (
-            "Demo 1 — Normal Operation: Clean baseline loaded. Compute-Alpha selected as highest-ranked SLA-compliant service."
+            "Demo 1 — Normal Operation: Clean baseline loaded. NovaCompute Standard (SVC-C01) selected as highest-ranked SLA-compliant service."
         )
     elif demo_id == 2:
-        active_id = rec_engine.get_active_service_id(cat) or "CMP-01"
+        active_id = rec_engine.get_active_service_id(cat) or "SVC-C01"
         fault = sim.inject_latency_spike(reg, active_id, 145.0, cycle=st.session_state.monitoring_engine.cycle_count + 1)
         analytics.record_fault(fault)
         st.session_state.last_fault_record = fault
@@ -462,7 +462,7 @@ def _execute_demo_scenario(demo_id: int) -> None:
             f"Decision: {recs[cat].decision_type} -> Active: {sel}."
         )
     elif demo_id == 3:
-        active_id = rec_engine.get_active_service_id(cat) or "CMP-01"
+        active_id = rec_engine.get_active_service_id(cat) or "SVC-C01"
         fault = sim.inject_outage(reg, active_id, cycle=st.session_state.monitoring_engine.cycle_count + 1)
         analytics.record_fault(fault)
         st.session_state.last_fault_record = fault
@@ -473,9 +473,9 @@ def _execute_demo_scenario(demo_id: int) -> None:
             f"Emergency failover bypassed hysteresis & cooldown -> Active: {sel}."
         )
     elif demo_id == 4:
-        # Adjust Compute-Beta slightly so its QoS score beats Compute-Alpha by ~0.024 (< 0.05 threshold!)
-        reg.update_service_metrics("CMP-01", latency=48.0, availability=99.78, reliability=99.48)
-        reg.update_service_metrics("CMP-02", latency=41.0, cost=0.165, availability=99.79, reliability=99.49)
+        # Adjust SVC-C02 slightly so its QoS score beats SVC-C01 by < 0.05 threshold
+        reg.update_service_metrics("SVC-C01", latency=49.0, availability=99.85, reliability=99.45)
+        reg.update_service_metrics("SVC-C02", latency=25.0, cost=0.070, availability=99.95, reliability=99.80)
         _, recs = _run_monitoring_and_recommend(category=cat, record_all_recs=True)
         r = recs[cat]
         diff_txt = f"{r.score_difference:+.3f}" if r.score_difference is not None else "N/A"
@@ -484,13 +484,13 @@ def _execute_demo_scenario(demo_id: int) -> None:
             f"only improves QoS by {diff_txt} (< 0.050 threshold). Decision: {r.decision_type} (retained {r.selected_service.name if r.selected_service else 'NONE'})."
         )
     elif demo_id == 5:
-        # Manually select Compute-Beta, then inject outage on Compute-Beta to trigger automatic override revocation!
+        # Manually select SVC-C02, then inject outage on SVC-C02 to trigger automatic override revocation!
         sla = _get_sla_config()
         weights = _get_qos_weights()
         hyst = _get_hysteresis_config()
         val, manual_rec = rec_engine.apply_manual_override(
             registry=reg,
-            service_id="CMP-02",
+            service_id="SVC-C02",
             category=cat,
             sla_config=sla,
             qos_weights=weights,
@@ -498,21 +498,22 @@ def _execute_demo_scenario(demo_id: int) -> None:
             cycle=st.session_state.monitoring_engine.cycle_count,
         )
         analytics.record_recommendation(manual_rec)
-        fault = sim.inject_outage(reg, "CMP-02", cycle=st.session_state.monitoring_engine.cycle_count + 1)
+        fault = sim.inject_outage(reg, "SVC-C02", cycle=st.session_state.monitoring_engine.cycle_count + 1)
         analytics.record_fault(fault)
         st.session_state.last_fault_record = fault
         _, recs = _run_monitoring_and_recommend(category=cat, record_all_recs=True)
         r = recs[cat]
         st.session_state.last_demo_banner = (
-            f"Demo 5 — Manual Override Safety: Compute-Beta was manually selected, then hit by an outage. "
+            f"Demo 5 — Manual Override Safety: AetherCompute HighPerf (SVC-C02) was manually selected, then hit by an outage. "
             f"Override automatically REVOKED -> Emergency failover selected {r.selected_service.name if r.selected_service else 'NONE'}."
         )
     elif demo_id == 6:
         # Make every Compute service SLA-ineligible / DOWN
-        reg.update_service_metrics("CMP-01", latency=190.0)
-        reg.update_service_metrics("CMP-02", availability=97.0)
-        reg.update_service_metrics("CMP-03", reliability=96.5)
-        fault = sim.inject_outage(reg, "CMP-04", cycle=st.session_state.monitoring_engine.cycle_count + 1)
+        reg.update_service_metrics("SVC-C01", latency=190.0)
+        reg.update_service_metrics("SVC-C02", availability=97.0)
+        reg.update_service_metrics("SVC-C03", reliability=96.5)
+        reg.update_service_metrics("SVC-C04", latency=165.0)
+        fault = sim.inject_outage(reg, "SVC-C05", cycle=st.session_state.monitoring_engine.cycle_count + 1)
         analytics.record_fault(fault)
         st.session_state.last_fault_record = fault
         _, recs = _run_monitoring_and_recommend(category=cat, record_all_recs=True)
@@ -851,13 +852,21 @@ with tabs[0]:
     ]
     for idx, (label, did) in enumerate(demo_buttons):
         with d_cols[idx]:
-            if st.button(label, key=f"demo_btn_{did}", width="stretch"):
-                _execute_demo_scenario(did)
-                st.rerun()
+            st.button(
+                label,
+                key=f"demo_btn_{did}",
+                width="stretch",
+                on_click=_execute_demo_scenario,
+                args=(did,),
+            )
     with d_cols[6]:
-        if st.button("Reset\nDemo", key="demo_reset_btn", width="stretch", type="secondary"):
-            _global_reset(reset_configs=True)
-            st.rerun()
+        st.button(
+            "Reset\nDemo",
+            key="demo_reset_btn",
+            width="stretch",
+            type="secondary",
+            on_click=_reset_and_bootstrap_callback,
+        )
 
     st.divider()
 
@@ -866,6 +875,26 @@ with tabs[0]:
     active_sla_ok = live_eval_map[active_svc_id][0].eligible if active_svc_id in live_eval_map else False
     active_qos_score = live_eval_map[active_svc_id][1].score if active_svc_id in live_eval_map else None
     eligible_count = sum(1 for sid, (se, _) in live_eval_map.items() if se.eligible)
+
+    ov_act1, ov_act2 = st.columns([3, 1.4])
+    with ov_act1:
+        st.markdown(
+            f"**Selected Category:** `{category}` &nbsp;|&nbsp; "
+            f"**Active Service:** `{active_svc.name if active_svc else 'NONE'}`",
+        )
+    with ov_act2:
+        if st.button(
+            "🚨 Simulate Failure",
+            type="primary",
+            width="stretch",
+            disabled=(active_svc_id is None),
+            key="overview_simulate_failure_btn",
+        ):
+            fault = simulator.inject_outage(registry, active_svc_id, cycle=monitor.cycle_count + 1)
+            analytics.record_fault(fault)
+            st.session_state.last_fault_record = fault
+            _run_monitoring_and_recommend(category=category, record_all_recs=True)
+            st.rerun()
 
     k1, k2, k3, k4, k5, k6 = st.columns(6)
     with k1:
