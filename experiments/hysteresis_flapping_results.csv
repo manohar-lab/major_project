@@ -1,0 +1,9 @@
+hysteresis_threshold,cooldown_cycles,cycles,total_switches,unnecessary_switches,avg_qos_score,max_score_swing,flapping_prevented
+0.0,0,60,59,59,0.7939,0.0333,False
+0.01,2,60,20,20,0.8044,0.0333,False
+0.02,2,60,20,20,0.8044,0.0333,False
+0.03,2,60,20,20,0.8044,0.0333,False
+0.04,2,60,0,0,0.81,0.0333,True
+0.05,2,60,0,0,0.81,0.0333,True
+0.08,2,60,0,0,0.81,0.0333,True
+0.1,2,60,0,0,0.81,0.0333,True

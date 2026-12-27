@@ -1,0 +1,16 @@
+injected_latency_ms,max_sla_latency_ms,alpha_qos_score,beta_qos_score,score_diff_beta_minus_alpha,alpha_health_state,alpha_sla_eligible,decision_type,selected_service,is_emergency,hysteresis_bypassed
+40.0,100.0,0.85,0.7367,-0.1133,HEALTHY,True,RETAIN_CURRENT,Compute-Alpha,False,False
+45.0,100.0,0.8167,0.7367,-0.08,HEALTHY,True,RETAIN_CURRENT,Compute-Alpha,False,False
+50.0,100.0,0.7833,0.7367,-0.0467,DEGRADED,True,RETAIN_CURRENT,Compute-Alpha,False,False
+60.0,100.0,0.7167,0.7367,0.02,DEGRADED,True,RETAIN_CURRENT,Compute-Alpha,False,False
+70.0,100.0,0.65,0.7367,0.0867,DEGRADED,True,NORMAL_RESELECTION,Compute-Beta,False,False
+80.0,100.0,0.5833,0.7367,0.1533,DEGRADED,True,NORMAL_RESELECTION,Compute-Beta,False,False
+90.0,100.0,0.55,0.7367,0.1867,DEGRADED,True,NORMAL_RESELECTION,Compute-Beta,False,False
+95.0,100.0,0.55,0.7367,0.1867,DEGRADED,True,NORMAL_RESELECTION,Compute-Beta,False,False
+100.0,100.0,0.55,0.7367,0.1867,DEGRADED,True,NORMAL_RESELECTION,Compute-Beta,False,False
+105.0,100.0,0.55,0.7367,0.1867,CRITICAL,False,EMERGENCY_RESELECTION,Compute-Beta,True,True
+120.0,100.0,0.55,0.7367,0.1867,CRITICAL,False,EMERGENCY_RESELECTION,Compute-Beta,True,True
+140.0,100.0,0.55,0.7367,0.1867,CRITICAL,False,EMERGENCY_RESELECTION,Compute-Beta,True,True
+160.0,100.0,0.55,0.7367,0.1867,CRITICAL,False,EMERGENCY_RESELECTION,Compute-Beta,True,True
+180.0,100.0,0.55,0.7367,0.1867,CRITICAL,False,EMERGENCY_RESELECTION,Compute-Beta,True,True
+200.0,100.0,0.55,0.7367,0.1867,CRITICAL,False,EMERGENCY_RESELECTION,Compute-Beta,True,True

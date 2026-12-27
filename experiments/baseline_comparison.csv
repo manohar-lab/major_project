@@ -1,0 +1,5 @@
+strategy,sla_compliance_pct,outage_exposure_pct,total_switches,unnecessary_switches,avg_qos_score,cycles
+Static Selection,60.0,20.0,0,0,0.7869,100
+QoS-Only Selection,80.0,0.0,21,20,0.8262,100
+SLA-Aware without Hysteresis,100.0,0.0,21,21,0.7718,100
+Proposed Unified Approach,100.0,0.0,2,1,0.7758,100
